@@ -101,7 +101,7 @@
         <div class="task-icon">📣</div>
         <div class="task-copy">
           <b>Подписка на канал</b>
-          <small>Подпишись на канал проекта.</small>
+          <small>Подпишись на канал проекта @f1botchannel.</small>
           <span class="task-reward">+250 POINTS</span>
         </div>
         <button class="small-btn" id="channelTask">ОТКРЫТЬ</button>
@@ -161,26 +161,18 @@
       <div class="settings-list">
         <label class="setting">
           <div>
+            <b>Музыка F1 Theme</b>
+            <small>Встроенная мелодия гонок (пауза 6 сек)</small>
+          </div>
+          <input type="checkbox" id="musicToggle" checked />
+        </label>
+
+        <label class="setting">
+          <div>
             <b>Вибрация (Haptic)</b>
             <small>Тактильный отклик в Telegram</small>
           </div>
           <input type="checkbox" id="hapticToggle" checked />
-        </label>
-
-        <label class="setting">
-          <div>
-            <b>Звуки нажатий</b>
-            <small>Звуковой эффект при тапе</small>
-          </div>
-          <input type="checkbox" id="soundToggle" checked />
-        </label>
-
-        <label class="setting">
-          <div>
-            <b>Музыка</b>
-            <small>Повтор с паузой 6 секунд</small>
-          </div>
-          <input type="checkbox" id="musicToggle" />
         </label>
 
         <label class="setting">
@@ -193,8 +185,8 @@
       </div>
 
       <div class="upload-audio">
-        <b>СВОЯ МУЗЫКА</b>
-        <p>Добавь аудиофайл для фоновой музыки в гонке.</p>
+        <b>СВОЙ ТРЕК (НЕОБЯЗАТЕЛЬНО)</b>
+        <p>По умолчанию играет встроенная F1 Theme. Можешь заменить её своим MP3-файлом.</p>
         <input type="file" id="audioFile" accept="audio/*" />
       </div>
 

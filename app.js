@@ -4,7 +4,7 @@ if (tg) {
   tg.expand();
 }
 
-const CHANNEL_URL = 'https://t.me/telegram';
+const CHANNEL_URL = 'https://t.me/f1botchannel';
 
 const drivers = [
   { id: 'hamilton', name: 'Lewis Hamilton', flag: '🇬🇧', number: '44', team: 'THE STARTING LEGEND', price: 0, power: 1 },
@@ -38,16 +38,15 @@ const defaults = {
   owned: ['hamilton'],
   upgrades: { aero: 0, engine: 0, tank: 0 },
   fuel: 500,
-  sound: true,
   haptic: true,
   snow: false,
-  music: false,
+  music: true,
   claimed100: false,
   claimed5k: false,
   claimedChannel: false
 };
 
-let state = { ...defaults, ...JSON.parse(localStorage.getItem('f1clicker_v2') || '{}') };
+let state = { ...defaults, ...JSON.parse(localStorage.getItem('f1clicker_v4') || '{}') };
 state.upgrades = { ...defaults.upgrades, ...(state.upgrades || {}) };
 
 let currentSessionScore = 0;
@@ -56,7 +55,7 @@ let drsAvailable = false;
 let drsTimeout = null;
 
 function save() {
-  localStorage.setItem('f1clicker_v2', JSON.stringify(state));
+  localStorage.setItem('f1clicker_v4', JSON.stringify(state));
 }
 
 function currentDriver() {
@@ -173,7 +172,6 @@ function render() {
 
   document.getElementById('hapticToggle').checked = state.haptic;
   document.getElementById('musicToggle').checked = state.music;
-  document.getElementById('soundToggle').checked = state.sound;
   document.getElementById('snowToggle').checked = state.snow;
   document.getElementById('snow').classList.toggle('on', state.snow);
 
@@ -210,6 +208,155 @@ function render() {
   }).join('');
 }
 
+// ==========================================
+// Встроенный синтезатор Formula 1 Theme (Web Audio API)
+// ==========================================
+let f1AudioCtx = null;
+let f1IsPlaying = false;
+let f1LoopTimer = null;
+let f1StepTimers = [];
+let customAudioUrl = null;
+let customAudioEl = null;
+
+const F1_MELODY = [
+  { f: 110.00, d: 0.16, t: 0.00, bass: true },
+  { f: 110.00, d: 0.16, t: 0.22, bass: true },
+  { f: 130.81, d: 0.16, t: 0.44, bass: true },
+  { f: 146.83, d: 0.28, t: 0.66, bass: true },
+  { f: 164.81, d: 0.35, t: 1.00, bass: true },
+  { f: 146.83, d: 0.16, t: 1.44, bass: true },
+  { f: 130.81, d: 0.25, t: 1.66, bass: true },
+  { f: 110.00, d: 0.40, t: 1.98, bass: true },
+
+  { f: 220.00, d: 0.22, t: 2.50 },
+  { f: 329.63, d: 0.45, t: 2.75 },
+  { f: 293.66, d: 0.22, t: 3.25 },
+  { f: 329.63, d: 0.45, t: 3.50 },
+  { f: 440.00, d: 0.65, t: 4.00 },
+  { f: 392.00, d: 0.25, t: 4.70 },
+  { f: 329.63, d: 0.35, t: 5.00 },
+  { f: 293.66, d: 0.35, t: 5.40 },
+  { f: 329.63, d: 0.75, t: 5.80 },
+
+  { f: 220.00, d: 0.22, t: 6.75 },
+  { f: 329.63, d: 0.45, t: 7.00 },
+  { f: 293.66, d: 0.22, t: 7.50 },
+  { f: 329.63, d: 0.45, t: 7.75 },
+  { f: 523.25, d: 0.65, t: 8.25 },
+  { f: 493.88, d: 0.30, t: 8.95 },
+  { f: 440.00, d: 0.35, t: 9.30 },
+  { f: 392.00, d: 0.35, t: 9.70 },
+  { f: 440.00, d: 1.05, t: 10.10 }
+];
+
+function stopAllMusic() {
+  f1IsPlaying = false;
+  clearTimeout(f1LoopTimer);
+  f1StepTimers.forEach(id => clearTimeout(id));
+  f1StepTimers = [];
+  if (customAudioEl) {
+    customAudioEl.pause();
+  }
+  if (f1AudioCtx) {
+    try { f1AudioCtx.close(); } catch (e) {}
+    f1AudioCtx = null;
+  }
+}
+
+function playSynthNote(ctx, freq, duration, isBass) {
+  const now = ctx.currentTime;
+  const osc1 = ctx.createOscillator();
+  const osc2 = ctx.createOscillator();
+  const filter = ctx.createBiquadFilter();
+  const gain = ctx.createGain();
+
+  osc1.type = 'sawtooth';
+  osc2.type = isBass ? 'square' : 'sawtooth';
+  osc1.frequency.setValueAtTime(freq, now);
+  osc2.frequency.setValueAtTime(freq * 1.004, now);
+
+  filter.type = 'lowpass';
+  filter.frequency.setValueAtTime(isBass ? 480 : 1900, now);
+  filter.frequency.exponentialRampToValueAtTime(isBass ? 220 : 1100, now + duration);
+
+  const peak = isBass ? 0.09 : 0.075;
+  gain.gain.setValueAtTime(0.001, now);
+  gain.gain.linearRampToValueAtTime(peak, now + 0.03);
+  gain.gain.setValueAtTime(peak * 0.85, now + duration * 0.7);
+  gain.gain.exponentialRampToValueAtTime(0.0008, now + duration + 0.12);
+
+  osc1.connect(filter);
+  osc2.connect(filter);
+  filter.connect(gain);
+  gain.connect(ctx.destination);
+
+  osc1.start(now);
+  osc2.start(now);
+  osc1.stop(now + duration + 0.15);
+  osc2.stop(now + duration + 0.15);
+}
+
+function startF1Music() {
+  if (!state.music || f1IsPlaying) return;
+
+  if (customAudioUrl) {
+    f1IsPlaying = true;
+    customAudioEl = new Audio(customAudioUrl);
+    customAudioEl.volume = 0.55;
+    customAudioEl.onended = () => {
+      f1IsPlaying = false;
+      if (state.music) f1LoopTimer = setTimeout(startF1Music, 6000);
+    };
+    customAudioEl.play().catch(() => {
+      f1IsPlaying = false;
+    });
+    return;
+  }
+
+  try {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!f1AudioCtx || f1AudioCtx.state === 'closed') {
+      f1AudioCtx = new AudioCtx();
+    }
+    if (f1AudioCtx.state === 'suspended') {
+      f1AudioCtx.resume();
+    }
+    if (f1AudioCtx.state !== 'running') return;
+
+    f1IsPlaying = true;
+    f1StepTimers = [];
+
+    F1_MELODY.forEach(note => {
+      const id = setTimeout(() => {
+        if (!state.music || !f1AudioCtx) return;
+        playSynthNote(f1AudioCtx, note.f, note.d, !!note.bass);
+      }, note.t * 1000);
+      f1StepTimers.push(id);
+    });
+
+    const endTimer = setTimeout(() => {
+      f1IsPlaying = false;
+      if (state.music) {
+        f1LoopTimer = setTimeout(startF1Music, 6000);
+      }
+    }, 11300);
+    f1StepTimers.push(endTimer);
+  } catch (e) {
+    f1IsPlaying = false;
+  }
+}
+
+['pointerdown', 'touchstart', 'click'].forEach(evt => {
+  document.addEventListener(evt, () => {
+    if (state.music && !f1IsPlaying) {
+      startF1Music();
+    }
+  }, { passive: true });
+});
+
+// ==========================================
+// Обработка клика по педали газа (без звука клика, расход топлива = 5 * база)
+// ==========================================
 let lastTap = 0;
 document.getElementById('tapButton').addEventListener('pointerdown', e => {
   const now = Date.now();
@@ -217,11 +364,11 @@ document.getElementById('tapButton').addEventListener('pointerdown', e => {
   lastTap = now;
 
   const power = getTapPower();
-  const fuelCost = getBaseTapPower();
+  const fuelCost = getBaseTapPower() * 5; // 100 кликов на полный стартовый бак 500
 
   if (state.fuel < fuelCost) {
     haptic('heavy');
-    toast('⛽ Закончилось топливо! Подожди восстановления.');
+    toast('⛽ Закончилось топливо! Подожди заправки.');
     return;
   }
 
@@ -234,7 +381,6 @@ document.getElementById('tapButton').addEventListener('pointerdown', e => {
   }
 
   haptic(drsActive ? 'medium' : 'light');
-  if (state.sound) beep(drsActive ? 840 : 620);
 
   const rect = e.currentTarget.getBoundingClientRect();
   const x = e.clientX || rect.left + rect.width / 2;
@@ -245,6 +391,7 @@ document.getElementById('tapButton').addEventListener('pointerdown', e => {
   render();
 });
 
+// Механика зоны DRS
 const drsBtn = document.getElementById('drsButton');
 function scheduleDrs() {
   const delay = 25000 + Math.random() * 25000;
@@ -281,6 +428,7 @@ drsBtn.addEventListener('click', () => {
 });
 scheduleDrs();
 
+// Гараж
 document.getElementById('garageList').addEventListener('click', e => {
   const id = e.target.dataset.upgrade;
   if (!id) return;
@@ -300,6 +448,7 @@ document.getElementById('garageList').addEventListener('click', e => {
   render();
 });
 
+// Пилоты
 document.getElementById('driverList').addEventListener('click', e => {
   const buy = e.target.dataset.buy;
   const sel = e.target.dataset.select;
@@ -327,19 +476,21 @@ document.getElementById('driverList').addEventListener('click', e => {
   }
 });
 
+// Навигация
 document.querySelectorAll('.nav-btn').forEach(b => b.addEventListener('click', () => {
   document.querySelectorAll('.nav-btn').forEach(x => x.classList.toggle('active', x === b));
   document.querySelectorAll('.page').forEach(x => x.classList.toggle('active', x.id === b.dataset.page));
   haptic('light');
 }));
 
+// Игровой цикл (медленное восстановление топлива: +1-2 ед./сек + пассивный доход)
 setInterval(() => {
   const maxFuel = getMaxFuel();
   const passive = getPassiveIncome();
   let changed = false;
 
   if (state.fuel < maxFuel) {
-    const regen = Math.max(3, Math.floor(maxFuel * 0.015));
+    const regen = Math.max(1, Math.floor(maxFuel * 0.004));
     state.fuel = Math.min(maxFuel, state.fuel + regen);
     changed = true;
   }
@@ -357,68 +508,45 @@ setInterval(() => {
   }
 }, 1000);
 
-function beep(freq = 620) {
-  try {
-    const c = new (window.AudioContext || window.webkitAudioContext)();
-    const o = c.createOscillator();
-    const g = c.createGain();
-    o.connect(g);
-    g.connect(c.destination);
-    o.frequency.value = freq;
-    g.gain.value = 0.03;
-    o.start();
-    o.stop(c.currentTime + 0.04);
-    o.onended = () => c.close();
-  } catch (e) {}
-}
-
-['musicToggle', 'soundToggle', 'snowToggle', 'hapticToggle'].forEach(id => {
+// Переключатели настроек
+['musicToggle', 'snowToggle', 'hapticToggle'].forEach(id => {
   document.getElementById(id).addEventListener('change', e => {
     const key = {
       musicToggle: 'music',
-      soundToggle: 'sound',
       snowToggle: 'snow',
       hapticToggle: 'haptic'
     }[id];
     state[key] = e.target.checked;
     save();
     render();
-    if (key === 'music' && state.music && !audioUrl) toast('Добавь свой аудиофайл ниже');
+
+    if (key === 'music') {
+      if (state.music) {
+        startF1Music();
+        toast('Музыка F1 Theme включена 🎵');
+      } else {
+        stopAllMusic();
+        toast('Музыка выключена');
+      }
+    }
   });
 });
 
-let audioUrl = null, audio = null, musicTimer = null;
+// Загрузка своего трека
 document.getElementById('audioFile').addEventListener('change', e => {
   const file = e.target.files[0];
   if (!file) return;
-  if (audioUrl) URL.revokeObjectURL(audioUrl);
-  audioUrl = URL.createObjectURL(file);
-  if (audio) audio.pause();
+  stopAllMusic();
+  if (customAudioUrl) URL.revokeObjectURL(customAudioUrl);
+  customAudioUrl = URL.createObjectURL(file);
   state.music = true;
   document.getElementById('musicToggle').checked = true;
   save();
-  playLoop();
-  toast('Музыка добавлена');
+  startF1Music();
+  toast('Свой трек загружен 🎵');
 });
 
-function playLoop() {
-  if (!audioUrl || !state.music) return;
-  if (musicTimer) clearTimeout(musicTimer);
-  audio = new Audio(audioUrl);
-  audio.volume = 0.55;
-  audio.onended = () => {
-    if (state.music) musicTimer = setTimeout(playLoop, 6000);
-  };
-  audio.play().catch(() => toast('Нажми на экран, чтобы разрешить звук'));
-}
-
-document.getElementById('musicToggle').addEventListener('change', e => {
-  if (!e.target.checked) {
-    if (audio) audio.pause();
-    if (musicTimer) clearTimeout(musicTimer);
-  } else if (audioUrl) playLoop();
-});
-
+// Задания
 document.getElementById('channelTask').addEventListener('click', () => {
   if (state.claimedChannel) return;
   if (tg?.openTelegramLink) {
@@ -462,6 +590,7 @@ document.getElementById('claim5k').addEventListener('click', () => {
   toast('+1 000 очков! 🏆');
 });
 
+// Сброс
 document.getElementById('resetButton').addEventListener('click', () => {
   if (confirm('Сбросить весь прогресс на этом устройстве?')) {
     state = { ...defaults, owned: ['hamilton'], upgrades: { ...defaults.upgrades } };
@@ -472,6 +601,7 @@ document.getElementById('resetButton').addEventListener('click', () => {
   }
 });
 
+// Снег
 function makeSnow() {
   const root = document.getElementById('snow');
   for (let i = 0; i < 24; i++) {
