@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <meta name="theme-color" content="#090b10">
+  <title>F1 CLICKER</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+</head>
+<body>
+  <div id="snow" aria-hidden="true"></div>
+  <header class="topbar">
+    <div class="brand"><span class="brand-mark">F1</span><span>CLICKER</span></div>
+    <div class="balance"><small>RACE POINTS</small><strong id="balance">0</strong></div>
+  </header>
+
+  <main>
+    <section id="home" class="page active">
+      <div class="season-row"><span class="live-dot"></span> SEASON 01 <span class="season-tag">RACE WEEKEND</span></div>
+      <div class="driver-card">
+        <div class="driver-bg"></div>
+        <div class="driver-info">
+          <div class="eyebrow">YOUR DRIVER</div>
+          <div id="driverFlag" class="driver-flag">🇬🇧</div>
+          <h1 id="driverName">LEWIS<br>HAMILTON</h1>
+          <p id="driverTeam">THE STARTING LEGEND</p>
+        </div>
+        <div class="driver-number" id="driverNumber">44</div>
+        <div class="speed-lines"></div>
+      </div>
+      <div class="tap-stats">
+        <div><small>PER TAP</small><b id="tapPower">+1</b></div>
+        <div><small>ALL-TIME TAPS</small><b id="allTaps">0</b></div>
+      </div>
+      <button id="tapButton" class="tap-button" aria-label="Тапнуть">
+        <span class="tap-ring"></span><span class="tap-label">TAP TO RACE</span><span class="tap-sub">+<b id="tapValue">1</b> POINTS</span>
+      </button>
+      <p class="tap-hint">НАЖИМАЙ И СОБИРАЙ ЛЕГЕНД</p>
+    </section>
+
+    <section id="catalog" class="page">
+      <div class="section-head"><div class="eyebrow">THE GRID</div><h2>КАТАЛОГ</h2><p>Открывай легендарных пилотов.</p></div>
+      <div id="driverList" class="driver-list"></div>
+    </section>
+
+    <section id="tasks" class="page">
+      <div class="section-head"><div class="eyebrow">CHALLENGES</div><h2>ЗАДАНИЯ</h2><p>Дополнительные очки за активность.</p></div>
+      <article class="task-card"><div class="task-icon">📣</div><div class="task-copy"><b>Подписка на канал</b><small>Подпишись на канал проекта.</small><span class="task-reward">+250 POINTS</span></div><button id="channelTask" class="small-btn">ОТКРЫТЬ</button></article>
+      <p class="note">Проверка подписки и начисление награды подключаются после настройки Telegram-канала и серверной части.</p>
+      <article class="task-card"><div class="task-icon">🏁</div><div class="task-copy"><b>Первый заезд</b><small>Сделай 100 нажатий.</small><span class="task-reward">+100 POINTS</span></div><button id="claimTaps" class="small-btn">ЗАБРАТЬ</button></article>
+    </section>
+
+    <section id="profile" class="page">
+      <div class="section-head"><div class="eyebrow">DRIVER CARD</div><h2>ПРОФИЛЬ</h2></div>
+      <div class="profile-card"><div class="profile-avatar">🏎️</div><div><small>ПИЛОТ</small><h3 id="profileName">Гонщик</h3><span id="profileId">Telegram Player</span></div></div>
+      <div class="stats-grid">
+        <div class="stat-box"><small>БАЛАНС</small><b id="profilePoints">0</b></div>
+        <div class="stat-box"><small>ВСЕГО ТАПОВ</small><b id="profileTaps">0</b></div>
+        <div class="stat-box"><small>ГОНЩИКОВ</small><b id="profileDrivers">1</b></div>
+        <div class="stat-box"><small>РЕКОРД ЗА СЕССИЮ</small><b id="profileSession">0</b></div>
+      </div>
+    </section>
+
+    <section id="rating" class="page">
+      <div class="section-head"><div class="eyebrow">WORLD CHAMPIONSHIP</div><h2>РЕЙТИНГ</h2><p>Таблица лидеров проекта.</p></div>
+      <div class="rating-banner"><span>🌍</span><div><b>GLOBAL RANKING</b><small>Мировой зачёт игроков</small></div></div>
+      <div class="empty-rating"><div>🏆</div><b>Глобальный рейтинг пока не подключён</b><p>Для настоящего общего рейтинга всех игроков нужна серверная база данных. Локальные очки не выдаются за мировой результат.</p></div>
+    </section>
+
+    <section id="settings" class="page">
+      <div class="section-head"><div class="eyebrow">PREFERENCES</div><h2>НАСТРОЙКИ</h2><p>Настрой игру под себя.</p></div>
+      <div class="settings-list">
+        <label class="setting"><span><b>Музыка</b><small>Повтор с паузой 6 секунд</small></span><input id="musicToggle" type="checkbox"></label>
+        <label class="setting"><span><b>Звуки нажатий</b><small>Звуковой эффект при тапе</small></span><input id="soundToggle" type="checkbox" checked></label>
+        <label class="setting"><span><b>Снег</b><small>Анимация снежинок на экране</small></span><input id="snowToggle" type="checkbox"></label>
+      </div>
+      <div class="upload-audio"><b>СВОЯ МУЗЫКА</b><p>Добавь аудиофайл, на который у тебя есть права. Игра будет повторять его с паузой 6 секунд.</p><input id="audioFile" type="file" accept="audio/*"></div>
+      <button id="resetButton" class="reset-btn">СБРОСИТЬ ЛОКАЛЬНЫЙ ПРОГРЕСС</button>
+      <p class="note">Античит в этой демоверсии ограничивает слишком частые нажатия на устройстве. Для надёжной защиты очки должны проверяться сервером.</p>
+    </section>
+  </main>
+
+  <nav class="bottom-nav">
+    <button class="nav-btn active" data-page="home"><span>🏎️</span><small>ИГРА</small></button>
+    <button class="nav-btn" data-page="catalog"><span>🏆</span><small>ГОНЩИКИ</small></button>
+    <button class="nav-btn" data-page="tasks"><span>🎯</span><small>ЗАДАНИЯ</small></button>
+    <button class="nav-btn" data-page="rating"><span>🌍</span><small>РЕЙТИНГ</small></button>
+    <button class="nav-btn" data-page="profile"><span>👤</span><small>ПРОФИЛЬ</small></button>
+    <button class="nav-btn" data-page="settings"><span>⚙️</span><small>ЕЩЁ</small></button>
+  </nav>
+  <div id="toast" class="toast"></div>
+  <script src="app.js"></script>
+</body>
+</html>
