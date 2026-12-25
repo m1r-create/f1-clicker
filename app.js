@@ -2,12 +2,12 @@ const tg = window.Telegram?.WebApp;
 if (tg) { tg.ready(); tg.expand(); }
 const drivers = [
  {id:'hamilton',name:'Lewis Hamilton',flag:'🇬🇧',number:'44',team:'THE STARTING LEGEND',price:0,power:1},
- {id:'senna',name:'Ayrton Senna',flag:'🇧🇷',number:'12',team:'THE RAIN MASTER',price:500,power:2},
+ {id:'senna',name:'Ayrton Senna',flag:'🇧🇷',number:'12',team:'THE RAIN MASTER',price:12000,power:2},
  {id:'verstappen',name:'Max Verstappen',flag:'🇳🇱',number:'1',team:'WORLD CHAMPION',price:1200,power:3},
- {id:'schumacher',name:'Michael Schumacher',flag:'🇩🇪',number:'7',team:'THE RED LEGEND',price:2500,power:5},
- {id:'alonso',name:'Fernando Alonso',flag:'🇪🇸',number:'14',team:'EL PLAN',price:4000,power:7},
- {id:'leclerc',name:'Charles Leclerc',flag:'🇲🇨',number:'16',team:'THE MONÉGASQUE',price:6500,power:10},
- {id:'norris',name:'Lando Norris',flag:'🇬🇧',number:'4',team:'PAPAYA POWER',price:10000,power:14}
+ {id:'schumacher',name:'Michael Schumacher',flag:'🇩🇪',number:'7',team:'THE RED LEGEND',price:10000,power:5},
+ {id:'alonso',name:'Fernando Alonso',flag:'🇪🇸',number:'14',team:'EL PLAN',price:5000,power:7},
+ {id:'leclerc',name:'Charles Leclerc',flag:'🇲🇨',number:'16',team:'THE MONÉGASQUE',price:4500,power:10},
+ {id:'norris',name:'Lando Norris',flag:'🇬🇧',number:'4',team:'PAPAYA POWER',price:3000,power:14}
 ];
 const defaults={points:0,taps:0,session:0,selected:'hamilton',owned:['hamilton'],sound:true,snow:false,music:false,claimed100:false};
 let state={...defaults,...JSON.parse(localStorage.getItem('f1clicker')||'{}')};
